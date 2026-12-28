@@ -1,0 +1,48 @@
+{
+  "facts": {
+    "body_objects": 4,
+    "codes_present": [
+      "PC-012",
+      "PC-013"
+    ],
+    "encrypted": false,
+    "eof_count": 1,
+    "file_size": 501,
+    "finding_count": 2,
+    "header_version": "1.4",
+    "remaining_decompressed_budget": 65009657,
+    "root_ref": "1 0 R",
+    "streams_analyzed": 1,
+    "verdict": "REFUSE",
+    "xref_entries_total": 5,
+    "xref_sections": [
+      {
+        "entries": 5,
+        "offset": 339
+      }
+    ]
+  },
+  "findings": [
+    {
+      "code": "PC-013",
+      "evidence": [
+        "stream 4 0 obj; filters [/FlateDecode /FlateDecode]; raw 46 bytes -> decoded 2097152 bytes; ratio 45590.3x over the raw size (threshold 50x and 524288 bytes)"
+      ],
+      "object": "4 0 obj",
+      "severity": "CRIT",
+      "title": "Decompression bomb proven by ratio arithmetic"
+    },
+    {
+      "code": "PC-012",
+      "evidence": [
+        "stream 4 0 obj; /Filter [/FlateDecode /FlateDecode]"
+      ],
+      "object": "4 0 obj",
+      "severity": "MED",
+      "title": "Multi-stage filter chain on a stream"
+    }
+  ],
+  "input": "bomb.pdf",
+  "tool": "pdfcordon",
+  "version": "1.0.0"
+}

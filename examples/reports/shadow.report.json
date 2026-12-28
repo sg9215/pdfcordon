@@ -1,0 +1,90 @@
+{
+  "facts": {
+    "body_objects": 4,
+    "codes_present": [
+      "PC-015",
+      "PC-016",
+      "PC-017",
+      "PC-021"
+    ],
+    "encrypted": false,
+    "eof_count": 1,
+    "file_size": 396,
+    "finding_count": 7,
+    "header_version": "1.4",
+    "remaining_decompressed_budget": 67108864,
+    "root_ref": null,
+    "streams_analyzed": 0,
+    "verdict": "CAUTION",
+    "xref_entries_total": 0,
+    "xref_sections": []
+  },
+  "findings": [
+    {
+      "code": "PC-015",
+      "evidence": [
+        "startxref 192; bytes there: bytes 168..216: '[0 0 612 792] >>\\\\x0aendobj\\\\x0a1 0 obj\\\\x0a<< /Type /Catalo'"
+      ],
+      "object": null,
+      "severity": "HIGH",
+      "title": "startxref offset does not point at an xref section"
+    },
+    {
+      "code": "PC-016",
+      "evidence": [
+        "object 1 0 defined at byte 15 and again at byte 192 (later shadows earlier in linear scans)"
+      ],
+      "object": "1 0 obj",
+      "severity": "HIGH",
+      "title": "Duplicate object number defined in the body"
+    },
+    {
+      "code": "PC-017",
+      "evidence": [
+        "xref sections parsed: 0"
+      ],
+      "object": null,
+      "severity": "MED",
+      "title": "No trailer dictionary found (corrupt or hand-crafted)"
+    },
+    {
+      "code": "PC-021",
+      "evidence": [
+        "object 1 0 obj at byte 15; not referenced by any parsed xref entry (visible to linear scanners only)"
+      ],
+      "object": "1 0 obj",
+      "severity": "LOW",
+      "title": "Object present in body but absent from the xref"
+    },
+    {
+      "code": "PC-021",
+      "evidence": [
+        "object 1 0 obj at byte 192; not referenced by any parsed xref entry (visible to linear scanners only)"
+      ],
+      "object": "1 0 obj",
+      "severity": "LOW",
+      "title": "Object present in body but absent from the xref"
+    },
+    {
+      "code": "PC-021",
+      "evidence": [
+        "object 2 0 obj at byte 64; not referenced by any parsed xref entry (visible to linear scanners only)"
+      ],
+      "object": "2 0 obj",
+      "severity": "LOW",
+      "title": "Object present in body but absent from the xref"
+    },
+    {
+      "code": "PC-021",
+      "evidence": [
+        "object 3 0 obj at byte 121; not referenced by any parsed xref entry (visible to linear scanners only)"
+      ],
+      "object": "3 0 obj",
+      "severity": "LOW",
+      "title": "Object present in body but absent from the xref"
+    }
+  ],
+  "input": "shadow.pdf",
+  "tool": "pdfcordon",
+  "version": "1.0.0"
+}

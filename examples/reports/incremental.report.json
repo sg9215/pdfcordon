@@ -1,0 +1,51 @@
+{
+  "facts": {
+    "body_objects": 5,
+    "codes_present": [
+      "PC-018"
+    ],
+    "encrypted": false,
+    "eof_count": 2,
+    "file_size": 746,
+    "finding_count": 2,
+    "header_version": "1.4",
+    "remaining_decompressed_budget": 67108864,
+    "root_ref": "1 0 R",
+    "streams_analyzed": 1,
+    "verdict": "CLEAR",
+    "xref_entries_total": 6,
+    "xref_sections": [
+      {
+        "entries": 6,
+        "offset": 553
+      },
+      {
+        "entries": 5,
+        "offset": 280
+      }
+    ]
+  },
+  "findings": [
+    {
+      "code": "PC-018",
+      "evidence": [
+        "%EOF markers at bytes: 436, 740; 2 revisions counted"
+      ],
+      "object": null,
+      "severity": "INFO",
+      "title": "Incremental updates present (multiple revisions)"
+    },
+    {
+      "code": "PC-018",
+      "evidence": [
+        "2 xref sections chained via startxref//Prev at: 553, 280"
+      ],
+      "object": null,
+      "severity": "INFO",
+      "title": "Incremental updates present (multiple revisions)"
+    }
+  ],
+  "input": "incremental.pdf",
+  "tool": "pdfcordon",
+  "version": "1.0.0"
+}

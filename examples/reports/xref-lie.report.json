@@ -1,0 +1,38 @@
+{
+  "facts": {
+    "body_objects": 3,
+    "codes_present": [
+      "PC-015"
+    ],
+    "encrypted": false,
+    "eof_count": 1,
+    "file_size": 334,
+    "finding_count": 1,
+    "header_version": "1.4",
+    "remaining_decompressed_budget": 67108864,
+    "root_ref": "1 0 R",
+    "streams_analyzed": 0,
+    "verdict": "CAUTION",
+    "xref_entries_total": 4,
+    "xref_sections": [
+      {
+        "entries": 4,
+        "offset": 192
+      }
+    ]
+  },
+  "findings": [
+    {
+      "code": "PC-015",
+      "evidence": [
+        "object 1 declared at offset 64; bytes there: bytes 32..96: '/Catalog /Pages 2 0 R >>\\\\x0aendobj\\\\x0a2 0 obj\\\\x0a<< /Type /Pages /Kids [3'"
+      ],
+      "object": "1 obj",
+      "severity": "HIGH",
+      "title": "xref entry does not match the bytes at its offset"
+    }
+  ],
+  "input": "xref-lie.pdf",
+  "tool": "pdfcordon",
+  "version": "1.0.0"
+}

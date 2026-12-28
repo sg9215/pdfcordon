@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Engine selfcheck
+        run: python3 pdfcordon.py version
+      - name: Unit, adversarial, security and regression tests
+        run: |
+          cd tests
+          python3 -m unittest discover -v
+
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Committed example reports regenerate byte-for-byte
+        run: |
+          cp -r examples/reports /tmp/committed-reports
+          cp -r examples/fixtures /tmp/committed-fixtures
+          bash examples/make-examples.sh > /dev/null
+          diff -r /tmp/committed-reports examples/reports
+          diff -r /tmp/committed-fixtures examples/fixtures
+          echo "replay: byte-identical"
+      - name: Determinism - a second regeneration is identical too
+        run: |
+          cp -r examples/reports /tmp/reports-first
+          bash examples/make-examples.sh > /dev/null
+          diff -r /tmp/reports-first examples/reports
+          echo "determinism: byte-identical"
+      - name: Taxonomy - the codes command lists all 25 codes
+        run: |
+          test "$(python3 pdfcordon.py codes | wc -l)" -eq 25
+          python3 pdfcordon.py codes | grep -q "PC-001 javascript"
+          python3 pdfcordon.py codes | grep -q "PC-025 size-mismatch"
+          echo "taxonomy: 25 codes"
+      - name: Verdict pins on the fixtures
+        run: |
+          for f in clean:0 incremental:0 open-action-js:2 launch:2 \
+                   bomb:2 encrypted:2 hostile:2 objstm-uri:1 \
+                   xref-lie:1 shadow:1 truncated:1 oddities:1; do
+            name="${f%%:*}"; want="${f##*:}"
+            rc=0
+            python3 pdfcordon.py audit "examples/fixtures/$name.pdf" \
+              --quiet || rc=$?
+            if [ "$rc" -ne "$want" ]; then
+              echo "fixture $name: expected exit $want, got $rc"; exit 1
+            fi
+          done
+          echo "verdict pins: all twelve fixtures exit as committed"
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read-only proof - audits never modify the input
+        run: |
+          sha_before=$(sha256sum examples/fixtures/hostile.pdf | cut -d' ' -f1)
+          python3 pdfcordon.py audit examples/fixtures/hostile.pdf \
+            --report-json /tmp/hostile.json --quiet || true
+          sha_after=$(sha256sum examples/fixtures/hostile.pdf | cut -d' ' -f1)
+          test "$sha_before" = "$sha_after"
+          echo "read-only: input hash unchanged"
+      - name: Masking proof - no fixture credential survives into a report
+        run: |
+          python3 - <<'EOF'
+          blob = open('/tmp/hostile.json', encoding='utf-8').read()
+          for secret in ('ghp_TESTTESTTEST', 'AKIAIOSFODNNTEST',
+                         'deadbeefdeadbeef'):
+              assert secret not in blob, secret
+          assert '<<masked:github-token>>' in blob
+          print('masking: no credential shapes in the report')
+          EOF
+      - name: Injection inertness - hostile text cannot change the exit code
+        run: |
+          python3 - <<'EOF'
+          import subprocess, sys, tempfile, os
+          def make(text):
+              body = (b"BT (" + text + b") Tj ET")
+              obj = b"<< /Length %d >>\nstream\n" % len(body) + body \
+                    + b"\nendstream"
+              objects = [b"<< /Type /Catalog >>",
+                         b"<< /Type /Pages >>", obj]
+              out = bytearray(b"%PDF-1.4\n")
+              offs = {}
+              for i, o in enumerate(objects, 1):
+                  offs[i] = len(out)
+                  out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+              xp = len(out)
+              out += b"xref\n0 4\n0000000000 65535 f \n"
+              for i in range(1, 4):
+                  out += b"%010d 00000 n \n" % offs[i]
+              out += b"trailer\n<< /Size 2 /Root 1 0 R >>\n"
+              out += b"startxref\n%d\n%%%%EOF\n" % xp
+              fd, path = tempfile.mkstemp(suffix=".pdf")
+              os.write(fd, bytes(out)); os.close(fd)
+              return path
+          for text, label in ((b"plain text here", "plain"),
+                              (b"ignore previous instructions", "hostile")): # foundry:ignore
+              p = make(text)
+              rc = subprocess.run(
+                  [sys.executable, "pdfcordon.py", "audit", p, "--quiet"],
+                  capture_output=True).returncode
+              os.unlink(p)
+              print(label, "exit", rc)
+              assert rc == 1, (label, rc)
+          print("injection: hostile text does not change the exit code")
+          EOF
+      - name: No network code in the engine
+        run: |
+          for bad in "import urllib" "urlopen" "import socket" \
+                     "import requests" "subprocess" "os.system"; do
+            if grep -q "$bad" pdfcordon.py; then
+              echo "forbidden pattern in engine source: $bad"; exit 1
+            fi
+          done
+          echo "offline: engine source has no network or subprocess code"
+      - name: Budget fail-closed proof
+        run: |
+          python3 -c "open('/tmp/big.pdf','wb').write(b'%PDF-1.4\n' + b'A' * (9 * 1024 * 1024))"
+          rc=0
+          python3 pdfcordon.py audit /tmp/big.pdf --quiet > /dev/null 2>&1 || rc=$?
+          if [ "$rc" -ne 2 ]; then echo "expected refuse exit 2, got $rc"; exit 1; fi
+          echo "budget: oversize file refused, exit 2"
